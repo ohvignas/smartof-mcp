@@ -18,7 +18,8 @@ async function setup(apiImpl, opts = { allowWrite: false }) {
 }
 
 const LECTURE = ["lister_apprenants", "lire_collection", "lire_element",
-  "lister_sessions_ouvertes", "lister_demandes_inscription"];
+  "lister_sessions_ouvertes", "lister_demandes_inscription",
+  "lister_endpoints", "decrire_endpoint", "appel_api_lecture"];
 
 test("lecture seule par défaut", async () => {
   const { client } = await setup(async () => ({}));
@@ -27,12 +28,12 @@ test("lecture seule par défaut", async () => {
   assert.ok(tools.every((t) => t.annotations?.readOnlyHint === true));
 });
 
-test("écriture activée : 8 outils, suppression destructive", async () => {
+test("écriture activée : 12 outils, suppression destructive", async () => {
   const { client } = await setup(async () => ({}), { allowWrite: true });
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 8);
+  assert.equal(tools.length, 12);
   const noms = tools.map((t) => t.name);
-  for (const n of ["creer_element", "modifier_element", "supprimer_element"]) assert.ok(noms.includes(n));
+  for (const n of ["creer_element", "modifier_element", "supprimer_element", "appel_api_ecriture"]) assert.ok(noms.includes(n));
   assert.equal(tools.find((t) => t.name === "supprimer_element").annotations.destructiveHint, true);
 });
 
@@ -53,10 +54,64 @@ test("collection invalide refusée sans appeler l'API", async () => {
   assert.equal(calls.length, 0);
 });
 
-test("id encodé", async () => {
-  const { client, calls } = await setup(async () => ({ id: 1 }));
-  await client.callTool({ name: "lire_element", arguments: { collection: "apprenants", id: "a/b" } });
-  assert.equal(calls[0].path, "/v2/apprenants/a%2Fb");
+test("lire_element filtre sur le champ uid (pas de GET par id dans l'API)", async () => {
+  const { client, calls } = await setup(async () => ({ data: [{ apprenantUid: "a/b" }] }));
+  const r = await client.callTool({ name: "lire_element", arguments: { collection: "apprenants", id: "a/b" } });
+  assert.equal(calls[0].path, "/v2/apprenants");
+  assert.deepEqual(calls[0].query, { "filter[apprenantUid][eq]": "a/b", limit: 1 });
+  assert.match(r.content[0].text, /apprenantUid/);
+});
+
+test("lire_element : élément absent → erreur claire", async () => {
+  const { client } = await setup(async () => ({ data: [] }));
+  const r = await client.callTool({ name: "lire_element", arguments: { collection: "factures", id: "x" } });
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /factureUid = x/);
+});
+
+test("lister_endpoints couvre toute l'API et filtre par mot-clé", async () => {
+  const { client } = await setup(async () => ({}));
+  const tous = JSON.parse((await client.callTool({ name: "lister_endpoints", arguments: {} })).content[0].text);
+  assert.ok(tous.length >= 85);
+  const f = JSON.parse((await client.callTool({ name: "lister_endpoints", arguments: { recherche: "factures_brouillons" } })).content[0].text);
+  assert.deepEqual(f.map((e) => e.methode).sort(), ["DELETE", "GET", "PATCH", "POST"]);
+});
+
+test("decrire_endpoint donne le schéma du corps", async () => {
+  const { client } = await setup(async () => ({}));
+  const r = await client.callTool({ name: "decrire_endpoint", arguments: { methode: "POST", chemin: "/v2/factures_brouillons" } });
+  const e = JSON.parse(r.content[0].text);
+  assert.ok(e.corps.properties.client);
+});
+
+test("appel_api_lecture : sous-chemin documenté, uid encodé", async () => {
+  const { client, calls } = await setup(async () => ({ ok: 1 }));
+  await client.callTool({ name: "appel_api_lecture", arguments: { chemin: "/v2/session_formations/a b/questionnaires" } });
+  assert.equal(calls[0].path, "/v2/session_formations/a%20b/questionnaires");
+  await client.callTool({ name: "appel_api_lecture", arguments: { chemin: "settings/comptabilite" } });
+  assert.equal(calls[1].path, "/v2/settings/comptabilite");
+});
+
+test("appel_api_lecture refuse un chemin non documenté ou un ..", async () => {
+  const { client, calls } = await setup(async () => ({}));
+  for (const chemin of ["/v2/admin/secrets", "/v2/session_formations/../questionnaires", "/v2/factures/x"]) {
+    const r = await client.callTool({ name: "appel_api_lecture", arguments: { chemin } });
+    assert.equal(r.isError, true, chemin);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("appel_api_ecriture : absent en lecture seule, méthode vérifiée", async () => {
+  const lect = await setup(async () => ({}));
+  assert.ok(!(await lect.client.listTools()).tools.some((t) => t.name === "appel_api_ecriture"));
+  const { client, calls } = await setup(async () => ({ ok: 1 }), { allowWrite: true });
+  await client.callTool({ name: "appel_api_ecriture", arguments: { methode: "POST", chemin: "/v2/session_formations/s1/dupliquer", corps: { a: 1 } } });
+  assert.equal(calls[0].path, "/v2/session_formations/s1/dupliquer");
+  assert.equal(calls[0].method, "POST");
+  const r = await client.callTool({ name: "appel_api_ecriture", arguments: { methode: "POST", chemin: "/v2/factures" } });
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /Méthodes documentées : GET/);
+  assert.equal(calls.length, 1);
 });
 
 test("erreur API : isError avec le message", async () => {

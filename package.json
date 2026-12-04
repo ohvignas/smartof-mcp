@@ -1,6 +1,6 @@
 {
   "name": "smartof-mcp",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Connecteur MCP pour l'API REST v2 SmartOF",
   "license": "MIT",
   "repository": {

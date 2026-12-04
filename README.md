@@ -96,11 +96,14 @@ Un exemple de fichier `.env` est fourni dans `.env.example`.
 |---|---|---|
 | `lister_apprenants` | Liste les apprenants, page par page. | `limit` (1 à 100, 20 par défaut), `cursor`, `filtres`, `sort`, `fields` |
 | `lire_collection` | Lit n'importe quelle collection (apprenants, sessions, emargements, factures…). | `collection`, puis les mêmes paramètres que ci-dessus |
-| `lire_element` | Lit un élément précis grâce à son identifiant. | `collection`, `id` |
+| `lire_element` | Lit un élément précis grâce à son identifiant (filtre sur `apprenantUid`, `factureUid`…, car l'API n'a pas de lecture directe par id). | `collection`, `id` |
+| `lister_endpoints` | Liste les 87 endpoints de l'API SmartOF v2, avec recherche par mot-clé. | `recherche` |
+| `decrire_endpoint` | Documentation d'un endpoint : champs filtrables, triables, projetables et schéma exact du corps à envoyer. | `methode`, `chemin` |
+| `appel_api_lecture` | Appelle n'importe quel endpoint GET documenté (réglages, questionnaires d'une session, workflow, images…). | `chemin`, `query` |
 | `lister_sessions_ouvertes` | Sessions ouvertes à l'inscription. | aucun |
 | `lister_demandes_inscription` | Demandes d'inscription en cours. | aucun |
 
-Pour parcourir une longue liste, Claude réutilise la valeur `pageInfo.nextCursor` de la page précédente comme `cursor`. Les réponses très volumineuses sont tronquées : demandez moins d'éléments (`limit`) ou seulement certains champs (`fields`).
+Pour parcourir une longue liste, Claude réutilise la valeur `pageInfo.nextCursor` de la page précédente comme `cursor`. Les filtres s'écrivent `filter[champ][opérateur]` (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `any`, `in`, `contains`), par exemple `{"filter[meta.nom][contains]": "dupont"}`. Les réponses très volumineuses sont tronquées : demandez moins d'éléments (`limit`) ou seulement certains champs (`fields`).
 
 ### Écriture (uniquement avec `SMARTOF_ALLOW_WRITE=true`)
 
@@ -109,6 +112,11 @@ Pour parcourir une longue liste, Claude réutilise la valeur `pageInfo.nextCurso
 | `creer_element` | Crée un élément dans une collection. | `collection`, `donnees` |
 | `modifier_element` | Modifie partiellement un élément. | `collection`, `id`, `donnees` |
 | `supprimer_element` | Supprime un élément. **Irréversible.** | `collection`, `id` |
+| `appel_api_ecriture` | Appelle n'importe quel endpoint d'écriture documenté : brouillons de factures, duplication de session, rattachement d'apprenants à un commanditaire, inscriptions, questionnaires… | `methode`, `chemin`, `corps`, `query` |
+
+Les appels génériques sont vérifiés contre le catalogue de l'API (`src/catalogue.json`) : un chemin ou une méthode non documentés sont refusés sans appeler SmartOF. Pour régénérer ce catalogue après une évolution de l'API : `python3 scripts/generer-catalogue.py`.
+
+> Les factures définitives sont en lecture seule dans l'API : on crée un **brouillon** (`/v2/factures_brouillons`), puis on l'émet dans SmartOF.
 
 ## Activer l'écriture
 

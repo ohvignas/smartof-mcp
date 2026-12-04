@@ -44,7 +44,7 @@ test("initialize et tools/list sur le bon chemin", async () => {
   await rpc(`/${TOKEN}/mcp`, { jsonrpc: "2.0", method: "notifications/initialized" });
   const r2 = await rpc(`/${TOKEN}/mcp`, { jsonrpc: "2.0", id: 2, method: "tools/list" });
   const noms = (await lire(r2)).result.tools.map((t) => t.name).sort();
-  assert.deepEqual(noms, ["lire_collection", "lire_element", "lister_apprenants", "lister_demandes_inscription", "lister_sessions_ouvertes"]);
+  assert.deepEqual(noms, ["appel_api_lecture", "decrire_endpoint", "lire_collection", "lire_element", "lister_apprenants", "lister_demandes_inscription", "lister_endpoints", "lister_sessions_ouvertes"]);
 });
 
 test("appel d'outil", async () => {
