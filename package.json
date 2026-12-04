@@ -2,6 +2,17 @@
   "name": "smartof-mcp",
   "version": "0.1.0",
   "description": "Connecteur MCP pour l'API REST v2 SmartOF",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ohvignas/smartof-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "smartof",
+    "model-context-protocol",
+    "organisme-de-formation"
+  ],
   "type": "module",
   "bin": {
     "smartof-mcp": "server.js"
