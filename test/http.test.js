@@ -1,0 +1,54 @@
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { startHttp } from "../src/http.js";
+import { registerTools } from "../src/tools.js";
+
+const TOKEN = "a".repeat(32);
+const api = async () => ({ data: [{ id: "1" }], pageInfo: { nextCursor: null, hasMore: false, limit: 20 } });
+const buildServer = () => { const s = new McpServer({ name: "smartof", version: "test" }); registerTools(s, api, { allowWrite: false }); return s; };
+const srv = startHttp({ buildServer, token: TOKEN, port: 0, host: "127.0.0.1" });
+await new Promise((r) => srv.once("listening", r));
+const base = `http://127.0.0.1:${srv.address().port}`;
+after(() => srv.close());
+
+const rpc = (path, body) => fetch(base + path, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+  body: JSON.stringify(body),
+});
+const init = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } };
+
+test("health répond ok", async () => {
+  const r = await fetch(base + "/health");
+  assert.equal(r.status, 200);
+});
+
+test("mauvais code secret → 404", async () => {
+  assert.equal((await rpc(`/${"b".repeat(32)}/mcp`, init)).status, 404);
+  assert.equal((await rpc("/mcp", init)).status, 404);
+});
+
+test("initialize et tools/list sur le bon chemin", async () => {
+  const r1 = await rpc(`/${TOKEN}/mcp`, init);
+  assert.equal(r1.status, 200);
+  assert.equal((await r1.json()).result.serverInfo.name, "smartof");
+  const r2 = await rpc(`/${TOKEN}/mcp`, { jsonrpc: "2.0", id: 2, method: "tools/list" });
+  const noms = (await r2.json()).result.tools.map((t) => t.name).sort();
+  assert.deepEqual(noms, ["lire_collection", "lire_element", "lister_apprenants", "lister_demandes_inscription", "lister_sessions_ouvertes"]);
+});
+
+test("appel d'outil", async () => {
+  const r = await rpc(`/${TOKEN}/mcp`, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "lister_apprenants", arguments: {} } });
+  const j = await r.json();
+  assert.match(j.result.content[0].text, /pageInfo/);
+});
+
+test("GET refusé (405)", async () => {
+  assert.equal((await fetch(`${base}/${TOKEN}/mcp`)).status, 405);
+});
+
+test("JSON invalide → 400", async () => {
+  const r = await fetch(`${base}/${TOKEN}/mcp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{" });
+  assert.equal(r.status, 400);
+});

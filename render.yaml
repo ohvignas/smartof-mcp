@@ -1,0 +1,20 @@
+# Déploiement en un clic sur Render (https://render.com) : New → Blueprint → ce dépôt.
+services:
+  - type: web
+    name: smartof-mcp
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: SMARTOF_TRANSPORT
+        value: http
+      - key: SMARTOF_BASE_URL
+        sync: false
+      - key: SMARTOF_API_KEY
+        sync: false
+      - key: SMARTOF_MCP_TOKEN
+        generateValue: true
+      - key: SMARTOF_ALLOW_WRITE
+        value: "false"

@@ -120,3 +120,35 @@ npm test
 ## Licence
 
 [MIT](LICENSE) © 2026 Antoine Vigneau
+
+## Mode web : un lien `/mcp` pour les connecteurs claude.ai
+
+Les **Connecteurs** de claude.ai (web et mobile) ont besoin d'une adresse `https://` publique. Le serveur peut fonctionner en mode web :
+
+| Variable | Rôle |
+|---|---|
+| `SMARTOF_TRANSPORT=http` | active le mode web |
+| `SMARTOF_MCP_TOKEN` | code secret d'au moins 24 caractères, placé dans l'adresse (`openssl rand -hex 24`) |
+| `PORT` | port d'écoute (3000 par défaut) |
+
+L'adresse du connecteur est alors : `https://<votre-hôte>/<SMARTOF_MCP_TOKEN>/mcp`.
+
+> ⚠️ **Le code secret est un mot de passe.** Toute personne qui possède le lien lit les données SmartOF de votre organisme. Ne le partagez pas, laissez l'écriture désactivée, et changez le code (puis redéployez) si le lien a fuité.
+
+### En local
+
+```bash
+SMARTOF_TRANSPORT=http SMARTOF_MCP_TOKEN=$(openssl rand -hex 24) \
+SMARTOF_BASE_URL=https://europe-west3-<votre-instance>.cloudfunctions.net/external/api \
+SMARTOF_API_KEY=smk_... npx -y github:ohvignas/smartof-mcp
+```
+
+Adresse : `http://localhost:3000/<code>/mcp`. Elle fonctionne avec les clients MCP de votre machine, **pas avec claude.ai**, qui ne peut pas joindre votre ordinateur.
+
+### Hébergé sur Render (gratuit)
+
+1. Forkez ce dépôt, puis sur [render.com](https://render.com) : **New → Blueprint** et choisissez votre fork (le fichier `render.yaml` configure tout).
+2. Renseignez `SMARTOF_BASE_URL` et `SMARTOF_API_KEY`. `SMARTOF_MCP_TOKEN` est généré automatiquement : copiez-le depuis l'onglet **Environment**.
+3. Dans claude.ai : **Paramètres → Connecteurs → Ajouter un connecteur personnalisé**, adresse `https://<votre-service>.onrender.com/<SMARTOF_MCP_TOKEN>/mcp`.
+
+L'offre gratuite de Render met le service en veille après 15 minutes d'inactivité : le premier appel peut prendre une trentaine de secondes.
