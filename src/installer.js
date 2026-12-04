@@ -11,7 +11,7 @@ const WIN = process.platform === "win32";
 
 /** Paquet à lancer, figé sur la version installée (reproductible ; relancer install pour mettre à jour). */
 export function paquet(version) {
-  return `github:ohvignas/smartof-mcp${version ? `#v${version}` : ""}`;
+  return `smartof-mcp${version ? `@${version}` : ""}`;
 }
 
 /**

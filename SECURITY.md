@@ -22,5 +22,5 @@ elles-mêmes doivent être signalées directement à SmartOF.
 ## Si votre clé d'API a fuité
 
 1. Révoquez-la immédiatement dans SmartOF : *Paramètres de l'OF → Intégrations*.
-2. Créez-en une nouvelle et relancez `npx -y github:ohvignas/smartof-mcp setup`.
+2. Créez-en une nouvelle et relancez `npx -y smartof-mcp setup`.
 3. En mode web, régénérez aussi le code secret de l'adresse (`reset` puis `setup`).

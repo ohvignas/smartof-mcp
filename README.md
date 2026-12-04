@@ -18,7 +18,7 @@ apprenants, sessions, inscriptions, émargements, questionnaires, devis, facture
 > Projet indépendant, non affilié à SmartOF.
 
 ```bash
-npx -y github:ohvignas/smartof-mcp install
+npx -y smartof-mcp install
 ```
 
 Une commande, trois questions, et Claude a accès à votre SmartOF.
@@ -63,7 +63,7 @@ Une fois installé, parlez simplement à Claude :
 Ouvrez un terminal (Mac : application *Terminal* ; Windows : *PowerShell*) et lancez :
 
 ```bash
-npx -y github:ohvignas/smartof-mcp install
+npx -y smartof-mcp install
 ```
 
 L'assistant :
@@ -81,20 +81,20 @@ Quittez ensuite complètement Claude Desktop (Mac : ⌘Q) et rouvrez-le. Demande
 
 | Commande | Effet |
 |---|---|
-| `npx -y github:ohvignas/smartof-mcp install` | installe, ou met à jour vers la dernière version |
-| `npx -y github:ohvignas/smartof-mcp setup` | change l'URL, la clé ou l'autorisation d'écriture |
-| `npx -y github:ohvignas/smartof-mcp status` | affiche l'état (clé masquée : `smk_…a1b2`) |
-| `npx -y github:ohvignas/smartof-mcp uninstall` | retire le connecteur de Claude et efface la clé |
+| `npx -y smartof-mcp install` | installe, ou met à jour vers la dernière version |
+| `npx -y smartof-mcp setup` | change l'URL, la clé ou l'autorisation d'écriture |
+| `npx -y smartof-mcp status` | affiche l'état (clé masquée : `smk_…a1b2`) |
+| `npx -y smartof-mcp uninstall` | retire le connecteur de Claude et efface la clé |
 
 <details>
 <summary><b>Installation manuelle</b></summary>
 
-Après `npx -y github:ohvignas/smartof-mcp setup` :
+Après `npx -y smartof-mcp setup` :
 
 **Claude Code**
 
 ```bash
-claude mcp add smartof -s user -- npx -y github:ohvignas/smartof-mcp
+claude mcp add smartof -s user -- npx -y smartof-mcp
 ```
 
 **Claude Desktop** (*Paramètres → Développeur → Modifier la configuration*)
@@ -102,7 +102,7 @@ claude mcp add smartof -s user -- npx -y github:ohvignas/smartof-mcp
 ```json
 {
   "mcpServers": {
-    "smartof": { "command": "npx", "args": ["-y", "github:ohvignas/smartof-mcp"] }
+    "smartof": { "command": "npx", "args": ["-y", "smartof-mcp"] }
   }
 }
 ```
@@ -172,9 +172,9 @@ Signaler une faille : [SECURITY.md](SECURITY.md).
 Les connecteurs distants de claude.ai demandent une adresse `https://` publique. Le serveur peut l'exposer via un tunnel Cloudflare ([`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) requis) :
 
 ```bash
-npx -y github:ohvignas/smartof-mcp start          # serveur + tunnel, affiche le lien
-npx -y github:ohvignas/smartof-mcp start --local  # serveur seul : http://localhost:3000/<code>/mcp
-npx -y github:ohvignas/smartof-mcp stop
+npx -y smartof-mcp start          # serveur + tunnel, affiche le lien
+npx -y smartof-mcp start --local  # serveur seul : http://localhost:3000/<code>/mcp
+npx -y smartof-mcp stop
 ```
 
 Le lien `https://<…>.trycloudflare.com/<code-secret>/mcp` change à chaque démarrage et ne fonctionne que tant que l'ordinateur est allumé.
@@ -250,7 +250,7 @@ python3 scripts/generer-catalogue.py https://docs-illith.web.app && npm test
 Inspecter le serveur avec l'[MCP Inspector](https://github.com/modelcontextprotocol/inspector) :
 
 ```bash
-npx @modelcontextprotocol/inspector npx -y github:ohvignas/smartof-mcp
+npx @modelcontextprotocol/inspector npx -y smartof-mcp
 ```
 
 ## Licence

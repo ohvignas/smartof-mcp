@@ -8,12 +8,12 @@ import { brancherDesktop, debrancherDesktop, commandeLancement, paquet } from ".
 const dossierTest = () => mkdtempSync(join(tmpdir(), "smartof-inst-"));
 
 test("paquet figé sur la version", () => {
-  assert.equal(paquet("0.5.0"), "github:ohvignas/smartof-mcp#v0.5.0");
+  assert.equal(paquet("0.5.0"), "smartof-mcp@0.5.0");
 });
 
 test("commande de lancement : npx absolu, PATH minimal, aucune clé", () => {
   const c = commandeLancement("0.5.0", { SMARTOF_API_KEY: "smk_secret", SMARTOF_MCP_HOME: "/tmp/x" });
-  assert.deepEqual(c.args, ["-y", "github:ohvignas/smartof-mcp#v0.5.0"]);
+  assert.deepEqual(c.args, ["-y", "smartof-mcp@0.5.0"]);
   assert.ok(!JSON.stringify(c).includes("smk_"));
   assert.equal(c.env.npm_config_cache, join("/tmp/x", "npm-cache"));
 });

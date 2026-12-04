@@ -14,7 +14,7 @@ import {
 
 const SERVEUR = fileURLToPath(new URL("../server.js", import.meta.url));
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-const NPX = "npx -y github:ohvignas/smartof-mcp";
+const NPX = "npx -y smartof-mcp";
 const dire = (t = "") => process.stdout.write(t + "\n");
 
 // Un seul lecteur pour toutes les questions (sinon les lignes déjà lues sont perdues).
