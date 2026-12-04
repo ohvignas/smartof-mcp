@@ -150,3 +150,24 @@ test("les filtres ne peuvent pas écraser limit, cursor, sort ni fields", async 
   } });
   assert.deepEqual(calls[0].query, { limit: 5, cursor: "c1", sort: "nom", fields: "nom", archived: "false" });
 });
+
+test("outils simples vérifiés contre le catalogue (audit #1)", async () => {
+  const { client, calls } = await setup(async () => ({ ok: 1 }), { allowWrite: true });
+  // DELETE non documenté sur les factures : refusé sans appel
+  let r = await client.callTool({ name: "supprimer_element", arguments: { collection: "factures", id: "x" } });
+  assert.equal(r.isError, true);
+  r = await client.callTool({ name: "creer_element", arguments: { collection: "inconnue", donnees: {} } });
+  assert.equal(r.isError, true);
+  r = await client.callTool({ name: "lire_collection", arguments: { collection: "inconnue" } });
+  assert.equal(r.isError, true);
+  assert.equal(calls.length, 0);
+  // Documenté : autorisé
+  await client.callTool({ name: "supprimer_element", arguments: { collection: "factures_brouillons", id: "b1" } });
+  assert.deepEqual([calls[0].path, calls[0].method], ["/v2/factures_brouillons/b1", "DELETE"]);
+});
+
+test("appel_api_lecture plafonne limit à 100 (audit #3)", async () => {
+  const { client, calls } = await setup(async () => ({}));
+  await client.callTool({ name: "appel_api_lecture", arguments: { chemin: "/v2/apprenants", query: { limit: 100000 } } });
+  assert.equal(calls[0].query.limit, 100);
+});

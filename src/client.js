@@ -8,6 +8,26 @@ export const ERREURS = {
   429: "Trop de requêtes : réessaie dans un instant.",
 };
 
+export const MAX_REPONSE = 5_000_000; // octets lus au maximum dans une réponse SmartOF
+
+async function lireTexte(res) {
+  if (!res.body?.getReader) return res.text();
+  const lecteur = res.body.getReader();
+  const morceaux = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_REPONSE) {
+      await lecteur.cancel().catch(() => {});
+      throw new SmartofError(0, "Réponse SmartOF trop volumineuse (plus de 5 Mo) : réduisez limit ou utilisez fields.");
+    }
+    morceaux.push(value);
+  }
+  return Buffer.concat(morceaux.map((m) => Buffer.from(m))).toString("utf8");
+}
+
 export class SmartofError extends Error {
   constructor(status, message) {
     super(message);
@@ -44,7 +64,7 @@ export function createClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutMs = 3
       }
       throw new SmartofError(0, masquer(`SmartOF injoignable : ${e?.message || e}`).slice(0, 700));
     }
-    const text = await res.text();
+    const text = await lireTexte(res);
     let data;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }
     if (!res.ok) {

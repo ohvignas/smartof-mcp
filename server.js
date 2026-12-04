@@ -47,7 +47,7 @@ try {
       throw new Error("SMARTOF_MCP_TOKEN est obligatoire en mode http : au moins 24 caractères (lettres, chiffres, - ou _). Exemple : openssl rand -hex 24");
     }
     const port = Number(env.PORT) || 3000;
-    startHttp({ buildServer, token, port, host: env.HOST || "0.0.0.0" });
+    startHttp({ buildServer, token, port, host: env.HOST || "127.0.0.1" });
     console.error(`SmartOF MCP (web) démarré sur le port ${port}, chemin /<code-secret>/mcp (${mode}).`);
   } else {
     await buildServer().connect(new StdioServerTransport());

@@ -10,6 +10,8 @@ services:
     envVars:
       - key: SMARTOF_TRANSPORT
         value: http
+      - key: HOST
+        value: 0.0.0.0
       - key: SMARTOF_BASE_URL
         sync: false
       - key: SMARTOF_API_KEY

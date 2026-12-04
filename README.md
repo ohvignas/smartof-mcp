@@ -1,198 +1,258 @@
+<div align="center">
+
 # SmartOF MCP
 
-Connecteur [MCP](https://modelcontextprotocol.io) pour l'API REST v2 de SmartOF. Il permet à Claude (Claude Desktop, Claude Code…) de consulter, et si vous l'autorisez de modifier, les données de votre organisme de formation : apprenants, sessions, inscriptions, émargements, factures, etc.
+**Connectez Claude à votre organisme de formation SmartOF.**
+
+Serveur [Model Context Protocol](https://modelcontextprotocol.io) pour l'API REST v2 de [SmartOF](https://www.smartof.fr) :
+apprenants, sessions, inscriptions, émargements, questionnaires, devis, factures…
+
+[![CI](https://github.com/ohvignas/smartof-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ohvignas/smartof-mcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ohvignas/smartof-mcp)](https://github.com/ohvignas/smartof-mcp/releases)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+![Node.js ≥ 20](https://img.shields.io/badge/node-%E2%89%A5%2020-339933?logo=node.js&logoColor=white)
+![API SmartOF v2 : 87 endpoints](https://img.shields.io/badge/API%20SmartOF%20v2-87%20endpoints-6f42c1)
+
+</div>
 
 > Projet indépendant, non affilié à SmartOF.
 
-Par défaut, le connecteur est en **lecture seule** : Claude peut consulter vos données mais ne peut rien créer, modifier ni supprimer.
-
-## Démarrage rapide : un lien pour claude.ai depuis votre ordinateur
-
-Deux commandes suffisent. Il faut [Node.js](https://nodejs.org) 20 ou plus et, pour le lien public, `cloudflared` (Mac : `brew install cloudflared`, Windows : `winget install Cloudflare.cloudflared`).
-
-**1. Installer et enregistrer vos accès (une seule fois)**
-
 ```bash
-npx -y github:ohvignas/smartof-mcp setup
+npx -y github:ohvignas/smartof-mcp install
 ```
 
-L'assistant demande l'URL de votre instance et votre clé `smk_…`. **La clé ne s'affiche pas pendant la saisie** (des `*` apparaissent) et n'est jamais réaffichée en clair. Elle est enregistrée dans `~/.smartof-mcp/config.json`, lisible par vous seul.
+Une commande, trois questions, et Claude a accès à votre SmartOF.
 
-**2. Allumer le connecteur**
+---
+
+## Sommaire
+
+- [Exemples](#exemples)
+- [Installation](#installation)
+- [Outils MCP](#outils-mcp)
+- [Sécurité](#sécurité)
+- [Mode web (claude.ai)](#mode-web-claudeai)
+- [Configuration de référence](#configuration-de-référence)
+- [Dépannage](#dépannage)
+- [Développement](#développement)
+
+## Exemples
+
+Une fois installé, parlez simplement à Claude :
+
+- « Quels apprenants se sont inscrits depuis le 1er novembre ? »
+- « Liste les sessions ouvertes à l'inscription en janvier, avec les places restantes. »
+- « Quelles factures sont émises mais pas encore payées ? »
+- « Prépare un brouillon de facture pour Dupont SA sur la session Excel avancé : 2 jours à 650 € HT. »
+- « Duplique la session « Management » du 12 mars pour le 9 avril. »
+- « Résume les questionnaires de satisfaction de la dernière session. »
+
+## Installation
+
+### Ce qu'il vous faut
+
+| | Où le trouver |
+|---|---|
+| **Claude Desktop** ou **Claude Code** | [claude.ai/download](https://claude.ai/download) |
+| **Node.js 20 ou plus** | [nodejs.org](https://nodejs.org) (version « LTS ») |
+| **Une clé d'API SmartOF** (`smk_…`) | SmartOF : *Paramètres de l'OF → Intégrations → API REST v2* |
+| **L'URL d'API de votre instance** | fournie par SmartOF, de la forme `https://europe-west3-<instance>.cloudfunctions.net/external/api`. Attention : ce n'est **pas** l'adresse de l'interface (`https://<vous>.smartof.app`). |
+
+### Installer
+
+Ouvrez un terminal (Mac : application *Terminal* ; Windows : *PowerShell*) et lancez :
 
 ```bash
-npx -y github:ohvignas/smartof-mcp start
+npx -y github:ohvignas/smartof-mcp install
 ```
 
-La commande lance le connecteur et un tunnel Cloudflare en arrière-plan, puis affiche le lien à coller dans **claude.ai → Paramètres → Connecteurs → Ajouter un connecteur personnalisé**.
+L'assistant :
+
+1. demande l'URL d'API, la clé (**saisie masquée** par des `*`) et si Claude peut modifier les données ;
+2. **vérifie l'accès** à SmartOF avant d'enregistrer quoi que ce soit ;
+3. enregistre les réglages dans `~/.smartof-mcp/`, lisible par vous seul ;
+4. **branche automatiquement** Claude Desktop et Claude Code (la configuration existante est sauvegardée en `.bak`).
+
+Quittez ensuite complètement Claude Desktop (Mac : ⌘Q) et rouvrez-le. Demandez : *« Liste mes 5 derniers apprenants SmartOF »*.
+
+> La clé n'est jamais écrite dans la configuration de Claude : le connecteur la lit dans `~/.smartof-mcp/config.json`.
+
+### Gérer le connecteur
 
 | Commande | Effet |
 |---|---|
-| `npx -y github:ohvignas/smartof-mcp start` | allume le connecteur et affiche le lien |
-| `npx -y github:ohvignas/smartof-mcp stop` | l'éteint |
-| `npx -y github:ohvignas/smartof-mcp status` | affiche l'état et le lien |
-| `npx -y github:ohvignas/smartof-mcp setup` | modifie l'URL, la clé ou l'écriture |
-| `npx -y github:ohvignas/smartof-mcp reset` | éteint et efface la clé de l'ordinateur |
+| `npx -y github:ohvignas/smartof-mcp install` | installe, ou met à jour vers la dernière version |
+| `npx -y github:ohvignas/smartof-mcp setup` | change l'URL, la clé ou l'autorisation d'écriture |
+| `npx -y github:ohvignas/smartof-mcp status` | affiche l'état (clé masquée : `smk_…a1b2`) |
+| `npx -y github:ohvignas/smartof-mcp uninstall` | retire le connecteur de Claude et efface la clé |
 
-Bon à savoir :
-- Le lien ne fonctionne que tant que votre ordinateur est allumé et le connecteur lancé.
-- Le lien **change à chaque `start`** : mettez à jour le connecteur dans claude.ai après un redémarrage.
-- **Le lien donne accès à vos données SmartOF** : ne le partagez pas. En cas de doute, `stop` puis `start` en génère un nouveau ; `reset` puis `setup` change aussi le code secret.
-- Juste après `start`, le lien peut mettre quelques dizaines de secondes à répondre.
+<details>
+<summary><b>Installation manuelle</b></summary>
 
-Si vous utilisez seulement Claude Desktop ou Claude Code sur ce même ordinateur, aucun lien n'est nécessaire : après `setup`, ajoutez simplement le connecteur sans variables d'environnement (voir ci-dessous), il lit les réglages enregistrés.
+Après `npx -y github:ohvignas/smartof-mcp setup` :
 
-## Prérequis
+**Claude Code**
 
-- **Node.js 20 ou plus récent** ([nodejs.org](https://nodejs.org)).
-- **Une clé d'API SmartOF** commençant par `smk_`, à créer dans SmartOF : *Paramètres de l'OF → Intégrations → API REST v2*.
-- **L'URL de votre instance SmartOF**, fournie par SmartOF. Elle doit commencer par `https://`.
+```bash
+claude mcp add smartof -s user -- npx -y github:ohvignas/smartof-mcp
+```
 
-## Installation dans Claude Desktop
-
-Ouvrez le fichier de configuration de Claude Desktop (menu *Paramètres → Développeur → Modifier la configuration*), puis ajoutez le bloc `smartof` :
+**Claude Desktop** (*Paramètres → Développeur → Modifier la configuration*)
 
 ```json
 {
   "mcpServers": {
-    "smartof": {
-      "command": "npx",
-      "args": ["-y", "github:ohvignas/smartof-mcp"],
-      "env": {
-        "SMARTOF_BASE_URL": "https://europe-west3-votre-instance.cloudfunctions.net/external/api",
-        "SMARTOF_API_KEY": "smk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-      }
-    }
+    "smartof": { "command": "npx", "args": ["-y", "github:ohvignas/smartof-mcp"] }
   }
 }
 ```
 
-Remplacez l'URL et la clé par les vôtres, enregistrez, puis redémarrez Claude Desktop.
+Si Claude Desktop ne trouve pas `npx` (Node installé via nvm, Homebrew…), mettez le chemin complet donné par `which npx` dans `command`.
 
-## Installation dans Claude Code
+**Sans `setup`**, les variables d'environnement `SMARTOF_BASE_URL` et `SMARTOF_API_KEY` sont aussi acceptées (voir [Configuration de référence](#configuration-de-référence)). La clé est alors stockée en clair dans la configuration de Claude : préférez `setup`.
+</details>
 
-```bash
-claude mcp add smartof \
-  -e SMARTOF_BASE_URL=https://europe-west3-votre-instance.cloudfunctions.net/external/api \
-  -e SMARTOF_API_KEY=smk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx \
-  -- npx -y github:ohvignas/smartof-mcp
-```
+## Outils MCP
 
-## Configuration
+### Lecture (toujours disponibles)
 
-| Variable | Obligatoire | Description |
-|---|---|---|
-| `SMARTOF_BASE_URL` | oui | URL de votre instance. `https://` obligatoire, sans identifiant ni mot de passe dans l'URL. |
-| `SMARTOF_API_KEY` | oui | Clé `smk_` suivie de 43 caractères. Un jeton JWT Firebase (3 segments) est aussi accepté, mais il expire au bout d'1 heure : **déconseillé**, préférez toujours une clé `smk_`. |
-| `SMARTOF_ALLOW_WRITE` | non | `true` pour activer la création, la modification et la suppression. Toute autre valeur (ou absence) : lecture seule. |
+| Outil | Rôle |
+|---|---|
+| `lister_apprenants` | Liste les apprenants, page par page. |
+| `lire_collection` | Lit une collection : `apprenants`, `session_formations`, `factures`, `emargements`, `entreprises`… |
+| `lire_element` | Lit un élément par son identifiant (`apprenantUid`, `factureUid`…). |
+| `lister_sessions_ouvertes` | Sessions ouvertes à l'inscription. |
+| `lister_demandes_inscription` | Demandes d'inscription en attente. |
+| `lister_endpoints` | Liste les 87 endpoints de l'API, avec recherche par mot-clé. |
+| `decrire_endpoint` | Documentation d'un endpoint : champs filtrables, triables, projetables, schéma exact du corps. |
+| `appel_api_lecture` | Appelle n'importe quel endpoint `GET` documenté (réglages, workflow d'une session, questionnaires…). |
 
-Un exemple de fichier `.env` est fourni dans `.env.example`.
+### Écriture (seulement si autorisée à l'installation)
 
-## Outils disponibles
+| Outil | Rôle |
+|---|---|
+| `creer_element` | Crée un élément (`POST /v2/{collection}`). |
+| `modifier_element` | Modifie partiellement un élément (`PATCH`). |
+| `supprimer_element` | Supprime un élément. **Irréversible.** |
+| `appel_api_ecriture` | Appelle n'importe quel endpoint d'écriture documenté : brouillons de factures, duplication de session, rattachement d'apprenants, inscriptions, questionnaires… |
 
-### Lecture (toujours actifs)
+### Bon à savoir
 
-| Outil | Rôle | Paramètres |
-|---|---|---|
-| `lister_apprenants` | Liste les apprenants, page par page. | `limit` (1 à 100, 20 par défaut), `cursor`, `filtres`, `sort`, `fields` |
-| `lire_collection` | Lit n'importe quelle collection (apprenants, sessions, emargements, factures…). | `collection`, puis les mêmes paramètres que ci-dessus |
-| `lire_element` | Lit un élément précis grâce à son identifiant (filtre sur `apprenantUid`, `factureUid`…, car l'API n'a pas de lecture directe par id). | `collection`, `id` |
-| `lister_endpoints` | Liste les 87 endpoints de l'API SmartOF v2, avec recherche par mot-clé. | `recherche` |
-| `decrire_endpoint` | Documentation d'un endpoint : champs filtrables, triables, projetables et schéma exact du corps à envoyer. | `methode`, `chemin` |
-| `appel_api_lecture` | Appelle n'importe quel endpoint GET documenté (réglages, questionnaires d'une session, workflow, images…). | `chemin`, `query` |
-| `lister_sessions_ouvertes` | Sessions ouvertes à l'inscription. | aucun |
-| `lister_demandes_inscription` | Demandes d'inscription en cours. | aucun |
-
-Pour parcourir une longue liste, Claude réutilise la valeur `pageInfo.nextCursor` de la page précédente comme `cursor`. Les filtres s'écrivent `filter[champ][opérateur]` (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `any`, `in`, `contains`), par exemple `{"filter[meta.nom][contains]": "dupont"}`. Les réponses très volumineuses sont tronquées : demandez moins d'éléments (`limit`) ou seulement certains champs (`fields`).
-
-### Écriture (uniquement avec `SMARTOF_ALLOW_WRITE=true`)
-
-| Outil | Rôle | Paramètres |
-|---|---|---|
-| `creer_element` | Crée un élément dans une collection. | `collection`, `donnees` |
-| `modifier_element` | Modifie partiellement un élément. | `collection`, `id`, `donnees` |
-| `supprimer_element` | Supprime un élément. **Irréversible.** | `collection`, `id` |
-| `appel_api_ecriture` | Appelle n'importe quel endpoint d'écriture documenté : brouillons de factures, duplication de session, rattachement d'apprenants à un commanditaire, inscriptions, questionnaires… | `methode`, `chemin`, `corps`, `query` |
-
-Les appels génériques sont vérifiés contre le catalogue de l'API (`src/catalogue.json`) : un chemin ou une méthode non documentés sont refusés sans appeler SmartOF. Pour régénérer ce catalogue après une évolution de l'API : `python3 scripts/generer-catalogue.py`.
-
-> Les factures définitives sont en lecture seule dans l'API : on crée un **brouillon** (`/v2/factures_brouillons`), puis on l'émet dans SmartOF.
-
-## Activer l'écriture
-
-Ajoutez `SMARTOF_ALLOW_WRITE` dans le bloc `env` (Claude Desktop) :
-
-```json
-"env": {
-  "SMARTOF_BASE_URL": "https://europe-west3-votre-instance.cloudfunctions.net/external/api",
-  "SMARTOF_API_KEY": "smk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-  "SMARTOF_ALLOW_WRITE": "true"
-}
-```
-
-Ou, avec Claude Code, ajoutez `-e SMARTOF_ALLOW_WRITE=true` à la commande `claude mcp add`. Redémarrez ensuite Claude. N'activez l'écriture que si vous en avez besoin, et relisez ce que Claude s'apprête à modifier ou supprimer.
+- **Pagination** : chaque page renvoie `pageInfo.nextCursor`, que Claude passe en `cursor` pour la suite.
+- **Filtres** : `filter[champ][opérateur]`, combinés par ET. Opérateurs `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `any` (liste séparée par des virgules), `in` (champs tableau `*Uids`), `contains` (texte, insensible à la casse) :
+  ```json
+  { "filter[createdAt][gte]": "2026-01-01T00:00:00.000Z", "filter[meta.nom][contains]": "dupont" }
+  ```
+- **Taille** : 100 éléments au plus par page ; `fields=meta.nom,email` allège les réponses ; au-delà de 50 000 caractères, la réponse est tronquée.
+- **Factures** : dans l'API SmartOF, les factures sont en **lecture seule**. Claude prépare des **brouillons** (`/v2/factures_brouillons`), que vous relisez puis émettez dans SmartOF.
 
 ## Sécurité
 
-- La clé d'API est **personnelle** : ne la partagez pas, ne l'envoyez pas par e-mail ou messagerie.
-- Ne la **commitez jamais** dans un dépôt Git ; le fichier `.env` est ignoré par `.gitignore`.
-- Le connecteur ne l'affiche jamais dans ses messages d'erreur.
-- Si la clé est exposée ou perdue, **révoquez-la** dans SmartOF (*Paramètres de l'OF → Intégrations*) et créez-en une nouvelle.
-- Les données de vos apprenants sont personnelles (RGPD) : gardez le mode lecture seule tant que vous n'avez pas besoin d'écrire.
+| Risque | Protection |
+|---|---|
+| Fuite de la clé d'API | Saisie masquée ; fichier `~/.smartof-mcp/config.json` en `600` (dossier `700`), écrit de façon atomique ; jamais dans la configuration de Claude, les arguments de processus, les journaux ni les erreurs ; affichage masqué (`smk_…a1b2`). |
+| Modification involontaire | Lecture seule par défaut ; les outils d'écriture n'existent pas tant que l'écriture n'est pas autorisée ; suppression signalée comme destructive, le client demande confirmation. |
+| Appel détourné (injection de prompt) | **Chaque** appel, quel que soit l'outil, est vérifié contre le catalogue officiel (méthode + chemin) ; collections en `[a-z0-9_]` ; identifiants encodés ; `.` et `..` refusés. |
+| Réponses démesurées | 100 éléments par page au plus ; réponse SmartOF lue jusqu'à 5 Mo, puis refusée. |
+| Accès non autorisé (mode web) | Code secret de 48 caractères dans l'adresse, comparé en temps constant ; écoute locale par défaut ; toute autre adresse répond `404`. |
+| Saturation (mode web) | Corps limité à 1 Mo ; 50 sessions au plus, fermées après 30 min d'inactivité ; délais contre les connexions lentes. |
+| Chaîne d'approvisionnement | Deux dépendances, versions figées (`npm-shrinkwrap.json`) ; `install` épingle la version publiée (`#vX.Y.Z`) ; `npm audit` sans vulnérabilité connue ; le tunnel ne reçoit ni la clé ni le code secret. |
+
+Bonnes pratiques :
+
+- Créez une **clé dédiée** au connecteur, pour la révoquer sans toucher à vos autres intégrations.
+- N'autorisez l'**écriture** que si nécessaire, et relisez ce que Claude s'apprête à créer, modifier ou supprimer.
+- Les données d'apprenants sont des **données personnelles (RGPD)** : utilisez un compte Claude conforme à votre politique de traitement.
+- Clé exposée : révoquez-la dans SmartOF (*Paramètres de l'OF → Intégrations*), puis relancez `setup`.
+
+Signaler une faille : [SECURITY.md](SECURITY.md).
+
+## Mode web (claude.ai)
+
+Les connecteurs distants de claude.ai demandent une adresse `https://` publique. Le serveur peut l'exposer via un tunnel Cloudflare ([`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) requis) :
+
+```bash
+npx -y github:ohvignas/smartof-mcp start          # serveur + tunnel, affiche le lien
+npx -y github:ohvignas/smartof-mcp start --local  # serveur seul : http://localhost:3000/<code>/mcp
+npx -y github:ohvignas/smartof-mcp stop
+```
+
+Le lien `https://<…>.trycloudflare.com/<code-secret>/mcp` change à chaque démarrage et ne fonctionne que tant que l'ordinateur est allumé.
+
+> **Le lien est un mot de passe** : quiconque le possède accède à vos données SmartOF. Ne le partagez pas ; `uninstall` puis `install` génère un nouveau code secret.
+
+> **Limite connue (décembre 2026)** : claude.ai interrompt actuellement la connexion juste après l'échange `initialize` avec les serveurs sans OAuth, même conformes à la spécification ([anthropics/claude-ai-mcp#1241](https://github.com/anthropics/claude-ai-mcp/issues/1241), [#1385](https://github.com/anthropics/claude-ai-mcp/issues/1385)). Le serveur fonctionne avec les clients MCP officiels (SDK TypeScript et Python, MCP Inspector). En attendant un correctif, utilisez Claude Desktop ou Claude Code.
+
+<details>
+<summary><b>Hébergement permanent (Render)</b></summary>
+
+1. Forkez ce dépôt, puis sur [render.com](https://render.com) : **New → Blueprint** et choisissez votre fork (`render.yaml` configure tout).
+2. Renseignez `SMARTOF_BASE_URL` et `SMARTOF_API_KEY`. `SMARTOF_MCP_TOKEN` est généré automatiquement : copiez-le depuis l'onglet **Environment**.
+3. Adresse du connecteur : `https://<votre-service>.onrender.com/<SMARTOF_MCP_TOKEN>/mcp`.
+
+L'offre gratuite met le service en veille après 15 min d'inactivité : le premier appel peut prendre une trentaine de secondes.
+</details>
+
+## Configuration de référence
+
+Les variables d'environnement ont priorité sur les réglages enregistrés.
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `SMARTOF_BASE_URL` | — | URL d'API de l'instance. `https://` obligatoire, sans identifiants. |
+| `SMARTOF_API_KEY` | — | Clé `smk_` + 43 caractères. Un jeton JWT Firebase est accepté mais expire au bout d'une heure : déconseillé. |
+| `SMARTOF_ALLOW_WRITE` | `false` | `true` active les outils d'écriture. |
+| `SMARTOF_TRANSPORT` | `stdio` | `http` pour le mode web. |
+| `SMARTOF_MCP_TOKEN` | — | Mode web : code secret de l'adresse (24 caractères min., `openssl rand -hex 24`). |
+| `PORT` / `HOST` | `3000` / `127.0.0.1` | Mode web : port et interface d'écoute (`0.0.0.0` pour un hébergement). |
+| `SMARTOF_MCP_HOME` | `~/.smartof-mcp` | Dossier des réglages. |
 
 ## Dépannage
 
-Les messages d'erreur sont affichés tels quels par Claude.
-
-| Code | Signification | Que faire |
+| Symptôme | Cause probable | Solution |
 |---|---|---|
-| **400** | Requête invalide (paramètres ou en-tête mal formés). | Vérifiez les filtres, le tri et les champs demandés. |
-| **401** | Clé invalide, inconnue ou révoquée. | Créez une nouvelle clé dans *Paramètres de l'OF → Intégrations* et mettez à jour la configuration. |
-| **403** | Accès refusé : rôle « api » manquant ou fonctionnalité désactivée. | Vérifiez que l'API REST v2 est activée pour votre OF et que la clé a le rôle `api`. |
-| **404** | Ressource introuvable. | Vérifiez le nom de la collection (en minuscules, ex. `apprenants`) et l'identifiant. |
-| **429** | Trop de requêtes. | Patientez un instant et réessayez. |
-
-Le serveur refuse de démarrer si la configuration est incorrecte : URL non `https://`, URL contenant des identifiants, ou clé au mauvais format. Le message indique alors ce qu'il faut corriger.
+| `npx : command not found` | Node.js absent. | Installez Node.js LTS depuis [nodejs.org](https://nodejs.org), puis rouvrez le terminal. |
+| « adresse de l'interface SmartOF » | URL `…smartof.app` saisie. | Demandez à SmartOF l'URL d'API (`…cloudfunctions.net/external/api`). |
+| `401` | Clé invalide ou révoquée. | Nouvelle clé dans SmartOF, puis `setup`. |
+| `403` | API REST v2 non activée, ou clé sans rôle `api`. | Vérifiez *Paramètres de l'OF → Intégrations*. |
+| `404` | Collection, identifiant ou référence `*Uid` inconnus. | Demandez à Claude de vérifier avec `lister_endpoints` ou `lire_collection`. |
+| `400` | Corps non conforme (clé inconnue, format de date…). | `decrire_endpoint` donne le schéma exact ; dates en ISO 8601 avec fuseau. |
+| `409` | Suppression bloquée : l'élément est encore référencé. | Traitez les références listées, ou archivez (`archived: true`). |
+| `429` | Trop de requêtes. | Patientez quelques secondes. |
+| Outils absents dans Claude | Claude ouvert avant l'installation. | Redémarrage complet de Claude Desktop, ou nouvelle session Claude Code. |
 
 ## Développement
 
 ```bash
+git clone https://github.com/ohvignas/smartof-mcp.git && cd smartof-mcp
 npm ci
 npm test
+```
+
+```
+server.js                    point d'entrée : commandes, mode stdio ou web
+src/client.js                client HTTP SmartOF (auth, délai 30 s, limite 5 Mo, erreurs en français, clé masquée)
+src/config.js                validation de la configuration
+src/tools.js                 outils MCP
+src/catalogue.js / .json     catalogue des 87 endpoints, généré depuis la documentation officielle
+src/http.js                  transport Streamable HTTP (sessions, code secret, limites)
+src/cli.js, store.js         commandes et stockage des réglages
+src/installer.js             branchement automatique dans Claude Desktop et Claude Code
+scripts/generer-catalogue.py régénère le catalogue quand l'API évolue
+```
+
+Mettre à jour le catalogue après une évolution de l'API :
+
+```bash
+python3 scripts/generer-catalogue.py https://docs-illith.web.app && npm test
+```
+
+Inspecter le serveur avec l'[MCP Inspector](https://github.com/modelcontextprotocol/inspector) :
+
+```bash
+npx @modelcontextprotocol/inspector npx -y github:ohvignas/smartof-mcp
 ```
 
 ## Licence
 
 [MIT](LICENSE) © 2026 Antoine Vigneau
-
-## Mode web : un lien `/mcp` pour les connecteurs claude.ai
-
-Les **Connecteurs** de claude.ai (web et mobile) ont besoin d'une adresse `https://` publique. Le serveur peut fonctionner en mode web :
-
-| Variable | Rôle |
-|---|---|
-| `SMARTOF_TRANSPORT=http` | active le mode web |
-| `SMARTOF_MCP_TOKEN` | code secret d'au moins 24 caractères, placé dans l'adresse (`openssl rand -hex 24`) |
-| `PORT` | port d'écoute (3000 par défaut) |
-
-L'adresse du connecteur est alors : `https://<votre-hôte>/<SMARTOF_MCP_TOKEN>/mcp`.
-
-> ⚠️ **Le code secret est un mot de passe.** Toute personne qui possède le lien lit les données SmartOF de votre organisme. Ne le partagez pas, laissez l'écriture désactivée, et changez le code (puis redéployez) si le lien a fuité.
-
-### En local
-
-```bash
-SMARTOF_TRANSPORT=http SMARTOF_MCP_TOKEN=$(openssl rand -hex 24) \
-SMARTOF_BASE_URL=https://europe-west3-<votre-instance>.cloudfunctions.net/external/api \
-SMARTOF_API_KEY=smk_... npx -y github:ohvignas/smartof-mcp
-```
-
-Adresse : `http://localhost:3000/<code>/mcp`. Elle fonctionne avec les clients MCP de votre machine, **pas avec claude.ai**, qui ne peut pas joindre votre ordinateur.
-
-### Hébergé sur Render (gratuit)
-
-1. Forkez ce dépôt, puis sur [render.com](https://render.com) : **New → Blueprint** et choisissez votre fork (le fichier `render.yaml` configure tout).
-2. Renseignez `SMARTOF_BASE_URL` et `SMARTOF_API_KEY`. `SMARTOF_MCP_TOKEN` est généré automatiquement : copiez-le depuis l'onglet **Environment**.
-3. Dans claude.ai : **Paramètres → Connecteurs → Ajouter un connecteur personnalisé**, adresse `https://<votre-service>.onrender.com/<SMARTOF_MCP_TOKEN>/mcp`.
-
-L'offre gratuite de Render met le service en veille après 15 minutes d'inactivité : le premier appel peut prendre une trentaine de secondes.
