@@ -9,6 +9,8 @@ import { loadConfig } from "./src/config.js";
 import { createClient } from "./src/client.js";
 import { registerTools } from "./src/tools.js";
 import { startHttp } from "./src/http.js";
+import { lireReglages, reglagesEnEnv } from "./src/store.js";
+import { COMMANDES, lancerCommande } from "./src/cli.js";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
@@ -19,9 +21,18 @@ function echec(e, cle) {
   process.exit(1);
 }
 
+const commande = process.argv[2];
+if (commande && COMMANDES.includes(commande)) {
+  await lancerCommande(commande, process.argv.slice(3));
+  process.exit(process.exitCode || 0);
+}
+
+// Réglages enregistrés par « setup », l'environnement reste prioritaire.
+const env = { ...reglagesEnEnv(lireReglages()), ...process.env };
+
 let cle;
 try {
-  const config = loadConfig(process.env);
+  const config = loadConfig(env);
   cle = config.apiKey;
   const api = createClient({ baseUrl: config.baseUrl, apiKey: config.apiKey });
   const buildServer = () => {
@@ -30,13 +41,13 @@ try {
     return server;
   };
   const mode = `${new URL(config.baseUrl).host}, écriture ${config.allowWrite ? "activée" : "désactivée"}`;
-  if (process.env.SMARTOF_TRANSPORT === "http") {
-    const token = process.env.SMARTOF_MCP_TOKEN || "";
+  if (env.SMARTOF_TRANSPORT === "http") {
+    const token = env.SMARTOF_MCP_TOKEN || "";
     if (!/^[A-Za-z0-9_-]{24,}$/.test(token)) {
       throw new Error("SMARTOF_MCP_TOKEN est obligatoire en mode http : au moins 24 caractères (lettres, chiffres, - ou _). Exemple : openssl rand -hex 24");
     }
-    const port = Number(process.env.PORT) || 3000;
-    startHttp({ buildServer, token, port });
+    const port = Number(env.PORT) || 3000;
+    startHttp({ buildServer, token, port, host: env.HOST || "0.0.0.0" });
     console.error(`SmartOF MCP (web) démarré sur le port ${port}, chemin /<code-secret>/mcp (${mode}).`);
   } else {
     await buildServer().connect(new StdioServerTransport());

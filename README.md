@@ -6,6 +6,42 @@ Connecteur [MCP](https://modelcontextprotocol.io) pour l'API REST v2 de SmartOF.
 
 Par défaut, le connecteur est en **lecture seule** : Claude peut consulter vos données mais ne peut rien créer, modifier ni supprimer.
 
+## Démarrage rapide : un lien pour claude.ai depuis votre ordinateur
+
+Deux commandes suffisent. Il faut [Node.js](https://nodejs.org) 20 ou plus et, pour le lien public, `cloudflared` (Mac : `brew install cloudflared`, Windows : `winget install Cloudflare.cloudflared`).
+
+**1. Installer et enregistrer vos accès (une seule fois)**
+
+```bash
+npx -y github:ohvignas/smartof-mcp setup
+```
+
+L'assistant demande l'URL de votre instance et votre clé `smk_…`. **La clé ne s'affiche pas pendant la saisie** (des `*` apparaissent) et n'est jamais réaffichée en clair. Elle est enregistrée dans `~/.smartof-mcp/config.json`, lisible par vous seul.
+
+**2. Allumer le connecteur**
+
+```bash
+npx -y github:ohvignas/smartof-mcp start
+```
+
+La commande lance le connecteur et un tunnel Cloudflare en arrière-plan, puis affiche le lien à coller dans **claude.ai → Paramètres → Connecteurs → Ajouter un connecteur personnalisé**.
+
+| Commande | Effet |
+|---|---|
+| `npx -y github:ohvignas/smartof-mcp start` | allume le connecteur et affiche le lien |
+| `npx -y github:ohvignas/smartof-mcp stop` | l'éteint |
+| `npx -y github:ohvignas/smartof-mcp status` | affiche l'état et le lien |
+| `npx -y github:ohvignas/smartof-mcp setup` | modifie l'URL, la clé ou l'écriture |
+| `npx -y github:ohvignas/smartof-mcp reset` | éteint et efface la clé de l'ordinateur |
+
+Bon à savoir :
+- Le lien ne fonctionne que tant que votre ordinateur est allumé et le connecteur lancé.
+- Le lien **change à chaque `start`** : mettez à jour le connecteur dans claude.ai après un redémarrage.
+- **Le lien donne accès à vos données SmartOF** : ne le partagez pas. En cas de doute, `stop` puis `start` en génère un nouveau ; `reset` puis `setup` change aussi le code secret.
+- Juste après `start`, le lien peut mettre quelques dizaines de secondes à répondre.
+
+Si vous utilisez seulement Claude Desktop ou Claude Code sur ce même ordinateur, aucun lien n'est nécessaire : après `setup`, ajoutez simplement le connecteur sans variables d'environnement (voir ci-dessous), il lit les réglages enregistrés.
+
 ## Prérequis
 
 - **Node.js 20 ou plus récent** ([nodejs.org](https://nodejs.org)).
