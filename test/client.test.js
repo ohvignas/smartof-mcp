@@ -60,3 +60,27 @@ test("corps JSON en succès", async () => {
   const api2 = createClient({ baseUrl: BASE, apiKey: KEY, fetchImpl: b.impl });
   assert.equal(await api2("/v2/apprenants/1", { method: "DELETE" }), null);
 });
+
+test("404 sans corps : aucun détail « null » dans le message", async () => {
+  const { impl } = fakeFetch(404, "");
+  const api = createClient({ baseUrl: BASE, apiKey: KEY, fetchImpl: impl });
+  await assert.rejects(api("/v2/apprenants/x"), (e) => {
+    assert.equal(e.status, 404);
+    assert.ok(!e.message.includes("null"));
+    return true;
+  });
+});
+
+test("délai dépassé : SmartofError de status 0 en français", async () => {
+  const impl = (url, init) => new Promise((_, reject) => {
+    const garde = setTimeout(() => {}, 5000); // le minuteur d'AbortSignal.timeout n'empêche pas la sortie
+    init.signal.addEventListener("abort", () => { clearTimeout(garde); reject(init.signal.reason); });
+  });
+  const api = createClient({ baseUrl: BASE, apiKey: KEY, fetchImpl: impl, timeoutMs: 50 });
+  await assert.rejects(api("/v2/apprenants"), (e) => {
+    assert.ok(e instanceof SmartofError);
+    assert.equal(e.status, 0);
+    assert.equal(e.message, "SmartOF ne répond pas (délai de 30 s dépassé).");
+    return true;
+  });
+});

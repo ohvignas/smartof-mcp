@@ -48,3 +48,9 @@ test("URL : hôte vide refusé, identifiants refusés", () => {
     assert.throws(() => loadConfig({ SMARTOF_BASE_URL: u, SMARTOF_API_KEY: CLE }), /SMARTOF_BASE_URL/, u);
   }
 });
+
+test("URL manquante : l'exemple du message est l'URL cloudfunctions", () => {
+  assert.throws(() => loadConfig({ SMARTOF_API_KEY: CLE }),
+    (e) => e.message.includes("https://europe-west3-<votre-instance>.cloudfunctions.net/external/api")
+      && !e.message.includes("mon-of.smartof.fr"));
+});

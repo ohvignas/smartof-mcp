@@ -6,7 +6,7 @@ const JWT = /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/;
 export function loadConfig(env) {
   const baseUrl = (env.SMARTOF_BASE_URL || "").trim().replace(/\/+$/, "");
   if (!baseUrl) {
-    throw new Error("SMARTOF_BASE_URL est obligatoire (ex. https://mon-of.smartof.fr).");
+    throw new Error("SMARTOF_BASE_URL est obligatoire (ex. https://europe-west3-<votre-instance>.cloudfunctions.net/external/api).");
   }
   let url;
   try {

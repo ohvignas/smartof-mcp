@@ -73,3 +73,25 @@ test("réponse tronquée", async () => {
   assert.ok(t.length <= MAX_CHARS + 200);
   assert.ok(t.endsWith("[réponse tronquée : réduire limit ou utiliser fields]"));
 });
+
+test("id vide, « . » ou « .. » refusés sans appeler l'API (lecture, modification, suppression)", async () => {
+  const { client, calls } = await setup(async () => ({}), { allowWrite: true });
+  for (const id of ["", ".", ".."]) {
+    for (const [name, extra] of [["lire_element", {}], ["modifier_element", { donnees: { a: 1 } }], ["supprimer_element", {}]]) {
+      let r;
+      try { r = await client.callTool({ name, arguments: { collection: "apprenants", id, ...extra } }); }
+      catch { r = { isError: true }; }
+      assert.equal(r.isError, true, `${name} avec id « ${id} »`);
+    }
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("les filtres ne peuvent pas écraser limit, cursor, sort ni fields", async () => {
+  const { client, calls } = await setup(async () => ({ data: [] }));
+  await client.callTool({ name: "lister_apprenants", arguments: {
+    limit: 5, cursor: "c1", sort: "nom", fields: "nom",
+    filtres: { limit: "1000", cursor: "x", sort: "y", fields: "z", archived: "false" },
+  } });
+  assert.deepEqual(calls[0].query, { limit: 5, cursor: "c1", sort: "nom", fields: "nom", archived: "false" });
+});

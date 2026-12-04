@@ -14,6 +14,9 @@ const wrap = (fn) => async (args) => { try { return ok(await fn(args)); } catch 
 
 const collection = z.string().regex(/^[a-z0-9_]+$/, "nom de collection en minuscules, ex. apprenants")
   .describe("Collection SmartOF, ex. apprenants, sessions, emargements, factures");
+const idSchema = z.string().min(1, "identifiant obligatoire (non vide)")
+  .refine((v) => v !== "." && v !== "..", "identifiant invalide : « . » et « .. » sont interdits")
+  .describe("Identifiant, ex. l'apprenantUid");
 const listeParams = {
   limit: z.number().int().min(1).max(100).default(20).describe("Nombre d'éléments (max 100)"),
   cursor: z.string().optional().describe("Curseur pageInfo.nextCursor de la page précédente"),
@@ -26,7 +29,7 @@ const listeParams = {
 export function registerTools(server, api, { allowWrite = false } = {}) {
   const lister = (col, { limit, cursor, filtres, sort, fields }) =>
     api(`/v2/${col}`, {
-      query: Object.fromEntries(Object.entries({ limit, cursor, sort, fields, ...(filtres || {}) })
+      query: Object.fromEntries(Object.entries({ ...(filtres || {}), limit, cursor, sort, fields })
         .filter(([, v]) => v !== undefined)),
     });
   const chemin = (col, id) => `/v2/${col}/${encodeURIComponent(id)}`;
@@ -44,7 +47,7 @@ export function registerTools(server, api, { allowWrite = false } = {}) {
     { collection, ...listeParams }, lecture, ({ collection, ...a }) => lister(collection, a));
 
   def("lire_element", "Lit un élément par son identifiant (GET /v2/{collection}/{id}).",
-    { collection, id: z.string().describe("Identifiant, ex. l'apprenantUid") }, lecture,
+    { collection, id: idSchema }, lecture,
     ({ collection, id }) => api(chemin(collection, id)));
 
   def("lister_sessions_ouvertes", "Sessions de formation ouvertes à l'inscription (non paginé).",
@@ -62,12 +65,12 @@ export function registerTools(server, api, { allowWrite = false } = {}) {
     ({ collection, donnees }) => api(`/v2/${collection}`, { method: "POST", body: donnees }));
 
   def("modifier_element", "Modifie partiellement un élément (PATCH /v2/{collection}/{id}).",
-    { collection, id: z.string(), donnees: z.record(z.any()).describe("Champs à modifier") },
+    { collection, id: idSchema, donnees: z.record(z.any()).describe("Champs à modifier") },
     { readOnlyHint: false, destructiveHint: false },
     ({ collection, id, donnees }) => api(chemin(collection, id), { method: "PATCH", body: donnees }));
 
   def("supprimer_element", "Supprime un élément (DELETE /v2/{collection}/{id}). Irréversible.",
-    { collection, id: z.string() },
+    { collection, id: idSchema },
     { readOnlyHint: false, destructiveHint: true },
     ({ collection, id }) => api(chemin(collection, id), { method: "DELETE" }));
 }

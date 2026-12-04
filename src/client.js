@@ -16,7 +16,7 @@ export class SmartofError extends Error {
   }
 }
 
-export function createClient({ baseUrl, apiKey, fetchImpl = fetch }) {
+export function createClient({ baseUrl, apiKey, fetchImpl = fetch, timeoutMs = 30000 }) {
   const base = String(baseUrl || "").replace(/\/+$/, "");
   const masquer = (s) => (apiKey ? String(s).split(apiKey).join("[clé masquée]") : String(s));
 
@@ -36,15 +36,19 @@ export function createClient({ baseUrl, apiKey, fetchImpl = fetch }) {
           ...(body ? { "Content-Type": "application/json" } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (e) {
+      if (e?.name === "TimeoutError" || e?.name === "AbortError") {
+        throw new SmartofError(0, "SmartOF ne répond pas (délai de 30 s dépassé).");
+      }
       throw new SmartofError(0, masquer(`SmartOF injoignable : ${e?.message || e}`).slice(0, 700));
     }
     const text = await res.text();
     let data;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }
     if (!res.ok) {
-      const detail = masquer(typeof data === "string" ? data : JSON.stringify(data)).slice(0, 500);
+      const detail = data == null ? "" : masquer(typeof data === "string" ? data : JSON.stringify(data)).slice(0, 500);
       const message = `SmartOF ${res.status} : ${ERREURS[res.status] || "erreur"}${detail ? ` ${detail}` : ""}`;
       throw new SmartofError(res.status, message.slice(0, 700));
     }

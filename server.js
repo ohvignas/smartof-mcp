@@ -24,7 +24,7 @@ try {
   const server = new McpServer({ name: "smartof", version });
   registerTools(server, api, { allowWrite: config.allowWrite });
   await server.connect(new StdioServerTransport());
-  console.error(`SmartOF MCP démarré (${config.baseUrl}, écriture ${config.allowWrite ? "activée" : "désactivée"}).`);
+  console.error(`SmartOF MCP démarré (${new URL(config.baseUrl).host}, écriture ${config.allowWrite ? "activée" : "désactivée"}).`);
 } catch (e) {
   echec(e, cle);
 }
