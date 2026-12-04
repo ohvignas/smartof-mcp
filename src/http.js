@@ -40,6 +40,13 @@ export function startHttp({ buildServer, token, port = 3000, host = "0.0.0.0" })
   const chemin = `/${token}/mcp`;
   const srv = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
+    let corps;
+    res.on("finish", () => {
+      if (url.pathname === "/health") return;
+      const p = url.pathname.split(token).join("<code>");
+      const m = Array.isArray(corps) ? corps.map((x) => x?.method).join(",") : corps?.method;
+      console.error(`${new Date().toISOString()} ${req.method} ${p} ${m || ""} → ${res.statusCode} (${req.headers["user-agent"] || "?"}, accept=${req.headers.accept || "-"}, proto=${req.headers["mcp-protocol-version"] || "-"})`);
+    });
     if (url.pathname === "/health") { res.writeHead(200); res.end("ok"); return; }
     if (!egal(url.pathname, chemin)) { repondre(res, 404, { error: "introuvable" }); return; }
     if (req.method !== "POST") {
@@ -47,10 +54,9 @@ export function startHttp({ buildServer, token, port = 3000, host = "0.0.0.0" })
       res.end();
       return;
     }
-    let corps;
     try { corps = await lireCorps(req); } catch (e) { repondre(res, 400, { error: e.message }); return; }
     const server = buildServer();
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: false });
     res.on("close", () => { transport.close(); server.close(); });
     try {
       await server.connect(transport);

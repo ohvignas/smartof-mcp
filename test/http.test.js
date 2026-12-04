@@ -17,6 +17,11 @@ const rpc = (path, body) => fetch(base + path, {
   headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
   body: JSON.stringify(body),
 });
+const lire = async (r) => {
+  const t = await r.text();
+  const d = t.split("\n").find((l) => l.startsWith("data:"));
+  return JSON.parse(d ? d.slice(5) : t);
+};
 const init = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } };
 
 test("health répond ok", async () => {
@@ -32,15 +37,15 @@ test("mauvais code secret → 404", async () => {
 test("initialize et tools/list sur le bon chemin", async () => {
   const r1 = await rpc(`/${TOKEN}/mcp`, init);
   assert.equal(r1.status, 200);
-  assert.equal((await r1.json()).result.serverInfo.name, "smartof");
+  assert.equal((await lire(r1)).result.serverInfo.name, "smartof");
   const r2 = await rpc(`/${TOKEN}/mcp`, { jsonrpc: "2.0", id: 2, method: "tools/list" });
-  const noms = (await r2.json()).result.tools.map((t) => t.name).sort();
+  const noms = (await lire(r2)).result.tools.map((t) => t.name).sort();
   assert.deepEqual(noms, ["lire_collection", "lire_element", "lister_apprenants", "lister_demandes_inscription", "lister_sessions_ouvertes"]);
 });
 
 test("appel d'outil", async () => {
   const r = await rpc(`/${TOKEN}/mcp`, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "lister_apprenants", arguments: {} } });
-  const j = await r.json();
+  const j = await lire(r);
   assert.match(j.result.content[0].text, /pageInfo/);
 });
 
