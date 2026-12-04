@@ -46,3 +46,14 @@ test("configuration corrompue : jamais écrasée", () => {
   assert.equal(readFileSync(p, "utf8"), "{ pas du json");
   rmSync(d, { recursive: true, force: true });
 });
+
+test("npx pris dans le PATH (chemin stable) plutôt que le chemin versionné du Node courant", async () => {
+  const { dossierNpx } = await import("../src/installer.js");
+  const { mkdirSync } = await import("node:fs");
+  const d = dossierTest();
+  const bin = join(d, "stable", "bin"); mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, process.platform === "win32" ? "npx.cmd" : "npx"), "");
+  writeFileSync(join(bin, process.platform === "win32" ? "node.exe" : "node"), "");
+  assert.equal(dossierNpx({ PATH: ["/inexistant", bin].join(process.platform === "win32" ? ";" : ":") }), bin);
+  rmSync(d, { recursive: true, force: true });
+});

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1 — 2026-12-04
+- `install` enregistre le chemin stable de `npx` (trouvé dans le PATH) au lieu du chemin versionné de Node : le connecteur continue de marcher après une mise à jour de Node (Homebrew, nvm…).
+
 ## 0.5.0 — 2026-12-04
 
 ### Ajouté

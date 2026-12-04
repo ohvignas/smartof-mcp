@@ -14,9 +14,21 @@ export function paquet(version) {
   return `github:ohvignas/smartof-mcp${version ? `#v${version}` : ""}`;
 }
 
-/** Commande de lancement : npx de ce même Node, avec un PATH minimal et un cache npm dédié. */
+/**
+ * Dossier du npx à utiliser : celui trouvé dans le PATH (chemin stable, ex. /opt/homebrew/opt/node@22/bin),
+ * sinon celui du Node courant (dont le chemin peut contenir un numéro de version).
+ */
+export function dossierNpx(env = process.env) {
+  const nom = WIN ? "npx.cmd" : "npx";
+  for (const d of String(env.PATH || "").split(delimiter)) {
+    if (d && existsSync(join(d, nom)) && existsSync(join(d, WIN ? "node.exe" : "node"))) return d;
+  }
+  return dirname(process.execPath);
+}
+
+/** Commande de lancement : npx absolu, avec un PATH minimal et un cache npm dédié. */
 export function commandeLancement(version, env = process.env) {
-  const binNode = dirname(process.execPath);
+  const binNode = dossierNpx(env);
   const npx = join(binNode, WIN ? "npx.cmd" : "npx");
   const PATH = [binNode, ...(WIN ? [env.SYSTEMROOT ? join(env.SYSTEMROOT, "System32") : ""] : ["/usr/bin", "/bin"])]
     .filter(Boolean).join(delimiter);
