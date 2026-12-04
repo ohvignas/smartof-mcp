@@ -84,3 +84,12 @@ test("délai dépassé : SmartofError de status 0 en français", async () => {
     return true;
   });
 });
+
+test("réponse de plus de 5 Mo refusée (audit #3)", async () => {
+  const { createClient, MAX_REPONSE } = await import("../src/client.js");
+  const gros = new Response(new ReadableStream({
+    start(c) { const bloc = new Uint8Array(1_000_000).fill(32); for (let i = 0; i <= MAX_REPONSE / 1_000_000; i++) c.enqueue(bloc); c.close(); },
+  }), { status: 200 });
+  const api = createClient({ baseUrl: "https://x.invalid", apiKey: "smk_" + "a".repeat(43), fetchImpl: async () => gros });
+  await assert.rejects(api("/v2/apprenants"), /trop volumineuse/);
+});

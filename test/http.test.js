@@ -66,3 +66,32 @@ test("JSON invalide → 400", async () => {
   const r = await fetch(`${base}/${TOKEN}/mcp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{" });
   assert.equal(r.status, 400);
 });
+
+test("sessions plafonnées : la plus ancienne est fermée", async () => {
+  const petit = startHttp({ buildServer, token: TOKEN, port: 0, host: "127.0.0.1", maxSessions: 2 });
+  await new Promise((r) => petit.once("listening", r));
+  const b = `http://127.0.0.1:${petit.address().port}/${TOKEN}/mcp`;
+  const h = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+  const ids = [];
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(b, { method: "POST", headers: h, body: JSON.stringify(init) });
+    ids.push(r.headers.get("mcp-session-id")); await r.text();
+  }
+  const liste = (id) => fetch(b, { method: "POST", headers: { ...h, "mcp-session-id": id, "mcp-protocol-version": "2025-06-18" }, body: JSON.stringify({ jsonrpc: "2.0", id: 5, method: "tools/list" }) });
+  assert.equal((await liste(ids[0])).status, 404);
+  assert.equal((await liste(ids[2])).status, 200);
+  petit.close();
+});
+
+test("session expirée après inactivité", async () => {
+  const court = startHttp({ buildServer, token: TOKEN, port: 0, host: "127.0.0.1", ttlMs: 50 });
+  await new Promise((r) => court.once("listening", r));
+  const b = `http://127.0.0.1:${court.address().port}/${TOKEN}/mcp`;
+  const h = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+  const r = await fetch(b, { method: "POST", headers: h, body: JSON.stringify(init) });
+  const id = r.headers.get("mcp-session-id"); await r.text();
+  await new Promise((ok) => setTimeout(ok, 150));
+  const r2 = await fetch(b, { method: "POST", headers: { ...h, "mcp-session-id": id, "mcp-protocol-version": "2025-06-18" }, body: JSON.stringify({ jsonrpc: "2.0", id: 6, method: "tools/list" }) });
+  assert.equal(r2.status, 404);
+  court.close();
+});

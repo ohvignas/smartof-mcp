@@ -1,5 +1,6 @@
 // Réglages enregistrés sur la machine : ~/.smartof-mcp/ (dossier 700, fichiers 600).
-import { mkdirSync, readFileSync, writeFileSync, existsSync, chmodSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, chmodSync, rmSync, renameSync, openSync, closeSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -20,8 +21,10 @@ function ecrire(nom, donnees, env) {
   mkdirSync(d, { recursive: true, mode: 0o700 });
   chmodSync(d, 0o700);
   const p = fichier(nom, env);
-  writeFileSync(p, JSON.stringify(donnees, null, 2) + "\n", { mode: 0o600 });
-  chmodSync(p, 0o600);
+  // Fichier temporaire créé exclusivement en 600, puis renommé : ni lien symbolique suivi, ni fenêtre lisible.
+  const tmp = `${p}.${randomBytes(6).toString("hex")}.tmp`;
+  writeFileSync(tmp, JSON.stringify(donnees, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+  renameSync(tmp, p);
 }
 
 /** { baseUrl, apiKey, token, port, allowWrite } ou null */
@@ -33,7 +36,15 @@ export const lireEtat = (env) => lire("state.json", env);
 export const ecrireEtat = (e, env) => ecrire("state.json", e, env);
 export const effacerEtat = (env) => rmSync(fichier("state.json", env), { force: true });
 export const effacerReglages = (env) => rmSync(fichier("config.json", env), { force: true });
-export const cheminLog = (nom, env) => fichier(nom, env);
+/** Chemin d'un journal, créé en 600 s'il n'existe pas. */
+export function cheminLog(nom, env) {
+  const d = dossier(env);
+  mkdirSync(d, { recursive: true, mode: 0o700 });
+  const p = fichier(nom, env);
+  closeSync(openSync(p, "a", 0o600));
+  chmodSync(p, 0o600);
+  return p;
+}
 
 /** Variables d'environnement équivalentes aux réglages (l'environnement réel reste prioritaire). */
 export function reglagesEnEnv(r) {

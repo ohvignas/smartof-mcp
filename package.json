@@ -1,6 +1,6 @@
 {
   "name": "smartof-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Connecteur MCP pour l'API REST v2 SmartOF",
   "license": "MIT",
   "repository": {
@@ -22,14 +22,15 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.17.0",
-    "zod": "^3.25.0"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
   },
   "engines": {
     "node": ">=20"
   },
   "files": [
     "server.js",
-    "src"
+    "src",
+    "npm-shrinkwrap.json"
   ]
 }

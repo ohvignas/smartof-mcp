@@ -1,7 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, statSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, statSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ const SERVEUR = fileURLToPath(new URL("../server.js", import.meta.url));
 const HOME = mkdtempSync(join(tmpdir(), "smartof-cli-"));
 const CLE = "smk_" + "Z".repeat(43);
 const PORT = String(30000 + Math.floor(Math.random() * 20000));
-const env = { ...process.env, SMARTOF_MCP_HOME: HOME, PATH: "/usr/bin:/bin" };
+const env = { ...process.env, SMARTOF_MCP_HOME: HOME, PATH: "/usr/bin:/bin", SMARTOF_SKIP_CHECK: "1" };
 delete env.SMARTOF_API_KEY; delete env.SMARTOF_BASE_URL;
 
 const lancer = (args, input = "") =>
@@ -55,4 +55,24 @@ test("start --local, status puis stop", async () => {
   assert.ok(!st.stdout.includes(CLE));
   const stp = lancer(["stop"]);
   assert.match(stp.stdout, /arrêté/);
+});
+
+test("setup refuse l'URL de l'interface SmartOF", () => {
+  const h = mkdtempSync(join(tmpdir(), "smartof-cli-"));
+  const r = spawnSync(process.execPath, [SERVEUR, "setup"], {
+    env: { ...env, SMARTOF_MCP_HOME: h }, input: `https://illith.smartof.app\n${CLE}\n\n`, encoding: "utf8",
+  });
+  assert.match(r.stdout, /interface SmartOF, pas de l'API/);
+  assert.ok(!existsSync(join(h, "config.json")));
+  rmSync(h, { recursive: true, force: true });
+});
+
+test("setup n'enregistre rien si l'accès échoue", () => {
+  const h = mkdtempSync(join(tmpdir(), "smartof-cli-"));
+  const e = { ...env, SMARTOF_MCP_HOME: h }; delete e.SMARTOF_SKIP_CHECK;
+  const r = spawnSync(process.execPath, [SERVEUR, "setup"], { env: e, input: `https://exemple.invalid/api\n${CLE}\n\n`, encoding: "utf8", timeout: 30000 });
+  assert.match(r.stdout, /Rien n'a été enregistré/);
+  assert.ok(!r.stdout.includes(CLE));
+  assert.ok(!existsSync(join(h, "config.json")));
+  rmSync(h, { recursive: true, force: true });
 });
