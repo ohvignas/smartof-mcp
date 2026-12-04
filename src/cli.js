@@ -26,7 +26,14 @@ function lecteur() {
   const ecrire = rl._writeToOutput.bind(rl);
   rl._writeToOutput = (s) => {
     if (!masque) return ecrire(s);
-    if (s.includes("\n") || s.includes("\r")) return rl.output.write("\n");
+    if (s === "\r\n" || s === "\n") return rl.output.write("\n");
+    // Réaffichage complet de la ligne : garder la question, masquer la saisie.
+    const p = rl.getPrompt();
+    const i = s.indexOf(p);
+    if (i !== -1 && s.includes(rl.line, i + p.length)) {
+      const debut = i + p.length;
+      return ecrire(s.slice(0, debut) + "*".repeat(rl.line.length) + s.slice(debut + rl.line.length));
+    }
     rl.output.write("*".repeat([...s].length));
   };
   rl.on("line", (l) => { const a = attentes.shift(); a ? a(l) : lignes.push(l); });
@@ -36,7 +43,9 @@ function lecteur() {
 
 function question(texte, { cache = false } = {}) {
   const r = lecteur();
-  process.stdout.write(texte);
+  // setPrompt/prompt : readline réaffiche lui-même la question (sinon elle est effacée et remplacée par « > »).
+  r.setPrompt(texte);
+  r.prompt();
   masque = cache && !!process.stdin.isTTY;
   return new Promise((resolve) => {
     const fin = (l) => {
