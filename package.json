@@ -3,10 +3,22 @@
   "version": "0.1.0",
   "description": "Connecteur MCP pour l'API REST v2 SmartOF",
   "type": "module",
-  "bin": { "smartof-mcp": "server.js" },
-  "scripts": { "start": "node server.js" },
+  "bin": {
+    "smartof-mcp": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.0",
     "zod": "^3.25.0"
-  }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "server.js",
+    "src"
+  ]
 }
