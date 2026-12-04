@@ -9,17 +9,24 @@ import { registerTools } from "./src/tools.js";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
-let config;
-try {
-  config = loadConfig(process.env);
-} catch (e) {
-  console.error(e.message);
+function echec(e, cle) {
+  let message = e instanceof Error ? e.message : String(e);
+  if (cle) message = message.split(cle).join("[clé masquée]");
+  console.error(message);
   process.exit(1);
 }
 
-const api = createClient({ baseUrl: config.baseUrl, apiKey: config.apiKey });
-const server = new McpServer({ name: "smartof", version });
-registerTools(server, api, { allowWrite: config.allowWrite });
+let cle;
+try {
+  const config = loadConfig(process.env);
+  cle = config.apiKey;
+  const api = createClient({ baseUrl: config.baseUrl, apiKey: config.apiKey });
+  const server = new McpServer({ name: "smartof", version });
+  registerTools(server, api, { allowWrite: config.allowWrite });
+  await server.connect(new StdioServerTransport());
+  console.error(`SmartOF MCP démarré (${config.baseUrl}, écriture ${config.allowWrite ? "activée" : "désactivée"}).`);
+} catch (e) {
+  echec(e, cle);
+}
 
-await server.connect(new StdioServerTransport());
-console.error(`SmartOF MCP démarré (${config.baseUrl}, écriture ${config.allowWrite ? "activée" : "désactivée"}).`);
+process.on("unhandledRejection", (e) => echec(e, cle));

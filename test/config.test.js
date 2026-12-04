@@ -35,3 +35,16 @@ test("clé non canonique : erreur SMARTOF_API_KEY sans divulguer la valeur", () 
   );
   assert.throws(() => loadConfig({ SMARTOF_BASE_URL: URL_OK, SMARTOF_API_KEY: "abc" }), /SMARTOF_API_KEY/);
 });
+
+test("JWT : forme à trois segments exigée", () => {
+  assert.throws(() => loadConfig({ SMARTOF_BASE_URL: URL_OK, SMARTOF_API_KEY: "eyJabc" }), /SMARTOF_API_KEY/);
+  assert.throws(() => loadConfig({ SMARTOF_BASE_URL: URL_OK, SMARTOF_API_KEY: "eyJabc.def" }), /SMARTOF_API_KEY/);
+  const jwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.sig";
+  assert.equal(loadConfig({ SMARTOF_BASE_URL: URL_OK, SMARTOF_API_KEY: jwt }).apiKey, jwt);
+});
+
+test("URL : hôte vide refusé, identifiants refusés", () => {
+  for (const u of ["https://?x", "https://:80", "https://user:pw@exemple.test", "https://user@exemple.test"]) {
+    assert.throws(() => loadConfig({ SMARTOF_BASE_URL: u, SMARTOF_API_KEY: CLE }), /SMARTOF_BASE_URL/, u);
+  }
+});
